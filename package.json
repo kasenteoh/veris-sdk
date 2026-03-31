@@ -1,0 +1,31 @@
+{
+  "name": "veris-sdk",
+  "version": "0.0.1",
+  "description": "TypeScript SDK for Veris — cryptographic identity and trust infrastructure for AI agents",
+  "keywords": ["ai", "agents", "identity", "trust", "passport", "sdk", "cryptography"],
+  "license": "MIT",
+  "author": "Veris",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kasenteoh/veris-sdk"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}
