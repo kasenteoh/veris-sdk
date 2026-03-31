@@ -24,6 +24,18 @@ export interface RiskSignal {
   detail: string;
 }
 
+export interface TrustEdgeWeights {
+  totalInteractions: number;
+  successCount: number;
+  failureCount: number;
+  deniedCount: number;
+  anomalyCount: number;
+  avgDurationMs: number;
+  selfReportedCount: number;
+  thirdPartyReportedCount: number;
+  lastSeen: number; // unix seconds
+}
+
 // === Issue ===
 
 export interface IssueInput {
@@ -62,7 +74,7 @@ export interface VerifyOutput {
   agentName: string;
   agentType: string;
   orgId: string;
-  orgVerified: boolean;
+  orgVerified: boolean;     // always false in MVP
   capabilities: Capability[];
   trustScore: number;       // 0-100
   trustFactors: TrustFactors;
@@ -130,6 +142,8 @@ export interface LookupInput {
   };
 }
 
+// === Lookup Output ===
+
 export type PassportStatus = 'active' | 'expired' | 'revoked';
 
 export interface LookupPassport {
@@ -179,7 +193,7 @@ export interface LookupOutput {
   verificationHistory: LookupVerificationHistory;
 }
 
-// === Trust ===
+// ── VS3b: trust() types ──
 
 export interface TrustInput {
   orgId?: string;
@@ -247,7 +261,7 @@ export interface RelationshipTrustOutput {
   };
 }
 
-// === Org & Key Management ===
+// ── VS3b: org creation types ──
 
 export interface CreateOrgInput {
   name: string;
@@ -261,6 +275,8 @@ export interface CreateOrgOutput {
   domainVerified: boolean;
   createdAt: number;
 }
+
+// ── VS3b: API key management types ──
 
 export interface CreateKeyInput {
   name?: string;
@@ -292,6 +308,11 @@ export interface RevokeKeyOutput {
   id: string;
   revokedAt: number;
 }
+
+
+
+
+
 
 // === SDK Config ===
 

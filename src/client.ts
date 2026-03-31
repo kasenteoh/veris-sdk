@@ -14,8 +14,8 @@ import type {
   OrgTrustOutput,
   OrgTrustLimitedOutput,
   RelationshipTrustOutput,
-  VerisConfig,
 } from './types.js';
+import type { VerisConfig } from './types.js';
 import { VerisApiError } from './errors.js';
 
 const DEFAULT_BASE_URL = 'http://localhost:8787';
