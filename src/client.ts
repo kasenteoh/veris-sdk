@@ -15,13 +15,13 @@ import type {
   OrgTrustLimitedOutput,
   RelationshipTrustOutput,
 } from './types.js';
-import type { VerisConfig } from './types.js';
-import { VerisApiError } from './errors.js';
+import type { VexisConfig } from './types.js';
+import { VexisApiError } from './errors.js';
 
 const DEFAULT_BASE_URL = 'http://localhost:8787';
 
 const ERROR_HINTS: Record<string, string> = {
-  INVALID_API_KEY: ' Verify your API key in the Veris dashboard.',
+  INVALID_API_KEY: ' Verify your API key in the Vexis dashboard.',
   RATE_LIMITED: ' Wait and retry, or contact support for higher limits.',
   PASSPORT_NOT_FOUND: ' The passport may have expired or been revoked.',
 };
@@ -30,11 +30,11 @@ function errorHint(code: string): string {
   return ERROR_HINTS[code] ?? '';
 }
 
-export class Veris {
+export class Vexis {
   private readonly apiKey: string;
   private readonly baseUrl: string;
 
-  constructor(config: VerisConfig) {
+  constructor(config: VexisConfig) {
     if (!config.apiKey) {
       throw new Error('apiKey is required');
     }
@@ -136,9 +136,9 @@ export class Veris {
         body: body && method !== 'GET' ? JSON.stringify(body) : undefined,
       });
     } catch {
-      throw new VerisApiError(
+      throw new VexisApiError(
         'NETWORK_ERROR',
-        `Failed to connect to Veris API at ${url}`,
+        `Failed to connect to Vexis API at ${url}`,
         0
       );
     }
@@ -147,7 +147,7 @@ export class Veris {
 
     if (!json.success) {
       const error = json.error ?? { code: 'UNKNOWN_ERROR', message: 'Unknown error' };
-      throw new VerisApiError(
+      throw new VexisApiError(
         error.code,
         error.message + errorHint(error.code),
         response.status,

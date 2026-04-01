@@ -316,7 +316,7 @@ export interface RevokeKeyOutput {
 
 // === SDK Config ===
 
-export interface VerisConfig {
+export interface VexisConfig {
   apiKey: string;
   baseUrl?: string;
 }

@@ -1,7 +1,7 @@
-export { Veris } from './client.js';
-export { VerisApiError } from './errors.js';
+export { Vexis } from './client.js';
+export { VexisApiError } from './errors.js';
 export type {
-  VerisConfig,
+  VexisConfig,
   Capability,
   TrustFactors,
   RiskSignal,
