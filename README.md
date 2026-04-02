@@ -1,14 +1,17 @@
 # vexis-sdk
 
-TypeScript SDK for [Vexis](https://github.com/kasenteoh/vexis-sdk) — cryptographic identity and trust infrastructure for AI agents.
+[![npm version](https://img.shields.io/npm/v/vexis-sdk)](https://www.npmjs.com/package/vexis-sdk)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-> **Note:** This SDK is in early development (v0.0.1). APIs may change before v1.0.
+TypeScript SDK for [Vexis](https://vexis.dev) — cryptographic identity and trust infrastructure for AI agents.
 
 ## What is Vexis?
 
-Vexis provides cryptographic passports for AI agents. Agents get signed credentials (passports), receiving systems verify them, and every interaction feeds a trust graph that scores agent reputation over time.
+Vexis provides cryptographic passports for AI agents. Agents get signed credentials (short-lived JWTs), receiving systems verify them without needing a Vexis account, and every interaction feeds a trust graph that scores agent reputation over time (0-100).
 
-The SDK gives you 6 functions: `issue`, `verify`, `attest`, `revoke`, `lookup`, and `trust`.
+The trust graph uses anomaly detection to flag suspicious behavior in real time and builds persistent cross-organizational reputation that follows agents across systems.
+
+The SDK gives you 6 core functions: `issue`, `verify`, `attest`, `revoke`, `lookup`, and `trust`.
 
 ## Prerequisites
 
@@ -28,10 +31,10 @@ import { Vexis } from 'vexis-sdk';
 
 const vexis = new Vexis({
   apiKey: 'vr_live_...',       // from the Vexis dashboard
-  baseUrl: 'https://your-api.workers.dev', // your Vexis API deployment
+  baseUrl: 'https://your-api-url', // your Vexis API deployment
 });
 
-// Issue a passport for an AI agent
+// 1. Issue a passport for an AI agent
 const passport = await vexis.issue({
   agentName: 'data-fetcher',
   agentType: 'retrieval',
@@ -40,11 +43,27 @@ const passport = await vexis.issue({
   ],
 });
 
-// Verify the passport (no auth required)
+// 2. Verify the passport (no auth required — call this on the receiving side)
 const result = await vexis.verify({ token: passport.token });
 if (result.valid) {
   console.log(`Trust score: ${result.trustScore}`);
 }
+
+// 3. Record the outcome of an interaction
+await vexis.attest({
+  passportId: passport.id,
+  action: 'documents:read',
+  targetSystem: 'internal-docs',
+  outcome: 'success',
+});
+
+// 4. Query trust over time
+const trust = await vexis.trust({
+  orgId: passport.orgId,
+  agentName: 'data-fetcher',
+  agentType: 'retrieval',
+});
+console.log(`Overall trust: ${trust.trustScore}`);
 ```
 
 ## Functions
@@ -163,7 +182,17 @@ try {
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `apiKey` | `string` | required | Your API key from the Vexis dashboard |
-| `baseUrl` | `string` | `http://localhost:8787` | API base URL. Set this to your deployed Vexis API URL in production. |
+| `baseUrl` | `string` | `http://localhost:8787` | API base URL. Set to your deployed Vexis API URL in production. |
+
+## Related Packages
+
+| Package | Language | Install |
+|---------|----------|---------|
+| [`vexis-sdk`](https://www.npmjs.com/package/vexis-sdk) | TypeScript | `npm install vexis-sdk` |
+| [`vexis-cli`](https://www.npmjs.com/package/vexis-cli) | CLI | `npm install -g vexis-cli` |
+| [`vexis-mcp`](https://www.npmjs.com/package/vexis-mcp) | MCP Server | `npx vexis-mcp` (Claude, Cursor, Windsurf) |
+| [`vexis-sdk`](https://pypi.org/project/vexis-sdk/) | Python | `pip install vexis-sdk` |
+| `vexis-sdk-go` | Go | `go get github.com/kasenteoh/vexis-sdk-go` |
 
 ## Issues
 

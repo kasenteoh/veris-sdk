@@ -97,6 +97,27 @@ export class Vexis {
     return this._request<LookupOutput>('GET', path);
   }
 
+  /**
+   * Resolve a did:vexis DID to a DID Document.
+   */
+  async resolve(did: string): Promise<Record<string, unknown>> {
+    return this._request<Record<string, unknown>>('GET', `/v1/dids/${encodeURIComponent(did)}`, undefined, false);
+  }
+
+  /**
+   * Issue a Verifiable Credential for an agent's trust status.
+   */
+  async issueCredential(input: { agentNodeId: string; claims?: string[]; ttl?: number }): Promise<Record<string, unknown>> {
+    return this._request<Record<string, unknown>>('POST', '/v1/credentials/issue', input);
+  }
+
+  /**
+   * Verify a Verifiable Credential.
+   */
+  async verifyCredential(credential: Record<string, unknown>): Promise<{ valid: boolean; issuer: string; subject: string; checks: Record<string, boolean> }> {
+    return this._request('POST', '/v1/credentials/verify', { credential }, false);
+  }
+
   async trust(input: TrustInput): Promise<AgentTrustOutput | OrgTrustOutput | OrgTrustLimitedOutput | RelationshipTrustOutput> {
     const params = new URLSearchParams();
     if (input.orgId) params.set('org_id', input.orgId);

@@ -1,3 +1,53 @@
+// === RBAC ===
+
+// Inlined from constants.ts for standalone SDK build
+export type OrgRole = 'owner' | 'admin' | 'developer' | 'viewer';
+export type MemberStatus = 'active' | 'invited' | 'removed';
+
+// Permission actions that can be checked against roles
+export type Permission =
+  | 'org.delete'
+  | 'billing.manage'
+  | 'members.manage'
+  | 'keys.manage'
+  | 'webhooks.manage'
+  | 'settings.manage'
+  | 'sdk.use'       // issue/verify/attest/revoke
+  | 'dashboard.view';
+
+// Role → permissions map
+export const ROLE_PERMISSIONS: Record<OrgRole, readonly Permission[]> = {
+  owner:     ['org.delete', 'billing.manage', 'members.manage', 'keys.manage', 'webhooks.manage', 'settings.manage', 'sdk.use', 'dashboard.view'],
+  admin:     ['members.manage', 'keys.manage', 'webhooks.manage', 'settings.manage', 'sdk.use', 'dashboard.view'],
+  developer: ['sdk.use', 'dashboard.view'],
+  viewer:    ['dashboard.view'],
+} as const;
+
+// === Member Types ===
+
+export interface OrgMember {
+  id: string;
+  orgId: string;
+  userId: string;
+  email: string;
+  role: OrgRole;
+  status: MemberStatus;
+  invitedBy: string | null;
+  invitedAt: number;
+  acceptedAt: number | null;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface InviteMemberInput {
+  email: string;
+  role: OrgRole;
+}
+
+export interface UpdateMemberRoleInput {
+  role: OrgRole;
+}
+
 // === Capabilities ===
 
 export interface Capability {
@@ -19,7 +69,7 @@ export interface TrustFactors {
 }
 
 export interface RiskSignal {
-  type: 'scope_escalation';
+  type: 'scope_escalation' | 'velocity_spike' | 'unusual_timing' | 'first_contact' | 'baseline_anomaly';
   severity: 'low' | 'medium' | 'high';
   detail: string;
 }
@@ -45,6 +95,7 @@ export interface IssueInput {
   ttl?: number;          // seconds, default 3600
   boundTo?: string;      // audience binding
   metadata?: Record<string, string>;
+  parentPassportId?: string;
 }
 
 export interface IssueOutput {
@@ -53,6 +104,7 @@ export interface IssueOutput {
   agentName: string;
   agentType: string;
   orgId: string;
+  did?: string;          // W3C DID (did:vexis:<agent-node-id>)
   capabilities: Capability[];
   issuedAt: number;      // unix seconds
   expiresAt: number;     // unix seconds
@@ -75,12 +127,14 @@ export interface VerifyOutput {
   agentType: string;
   orgId: string;
   orgVerified: boolean;     // always false in MVP
+  subjectDid?: string;      // W3C DID of the agent
   capabilities: Capability[];
   trustScore: number;       // 0-100
   trustFactors: TrustFactors;
   verificationId: string;
   warnings: string[];
   timestamp: number;        // unix seconds
+  delegationChain?: Array<{ passportId: string; agentName: string; capabilities: string[] }>;
 }
 
 export interface VerifyFailureOutput {
@@ -182,6 +236,7 @@ export interface LookupVerificationHistory {
 
 export interface LookupOutput {
   passport: LookupPassport;
+  did?: string;             // W3C DID (did:vexis:<agent-node-id>)
   trustScore: number;
   trustFactors: TrustFactors;
   attestations: {
@@ -247,9 +302,17 @@ export interface OrgTrustLimitedOutput {
   };
 }
 
+export interface CrossOrgSignal {
+  sourceOrgId: string;
+  signalType: string;
+  severity: 'low' | 'medium' | 'high';
+  detail: string;
+}
+
 export interface RelationshipTrustOutput {
   mode: 'relationship';
   trustScore: number;
+  crossOrgSignals: CrossOrgSignal[];
   stats: {
     totalCrossOrgVerifications: number;
     successRate: number;
@@ -294,6 +357,7 @@ export interface ListKeyItem {
   id: string;
   keyPrefix: string;
   name: string;
+  mode: string;
   lastUsedAt: number | null;
   totalRequests: number;
   createdAt: number;
