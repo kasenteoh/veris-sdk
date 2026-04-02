@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { Veris } from './client.js';
-import { VerisApiError } from './errors.js';
+import { Vexis } from './client.js';
+import { VexisApiError } from './errors.js';
 
 // Mock globalThis.fetch for SDK tests
 const originalFetch = globalThis.fetch;
@@ -20,15 +20,15 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
 });
 
-describe('Veris SDK', () => {
+describe('Vexis SDK', () => {
   describe('constructor', () => {
     it('throws if apiKey is empty string', () => {
-      expect(() => new Veris({ apiKey: '' })).toThrow('apiKey is required');
+      expect(() => new Vexis({ apiKey: '' })).toThrow('apiKey is required');
     });
 
     it('creates instance with valid config', () => {
-      const client = new Veris({ apiKey: 'vr_live_test123' });
-      expect(client).toBeInstanceOf(Veris);
+      const client = new Vexis({ apiKey: 'vr_live_test123' });
+      expect(client).toBeInstanceOf(Vexis);
     });
   });
 
@@ -52,7 +52,7 @@ describe('Veris SDK', () => {
         },
       });
 
-      const client = new Veris({ apiKey: 'vr_live_testkey', baseUrl: 'https://api.example.com' });
+      const client = new Vexis({ apiKey: 'vr_live_testkey', baseUrl: 'https://api.example.com' });
       const result = await client.issue({
         agentName: 'test-agent',
         agentType: 'scheduler',
@@ -94,7 +94,7 @@ describe('Veris SDK', () => {
         },
       });
 
-      const client = new Veris({ apiKey: 'vr_live_testkey', baseUrl: 'https://api.example.com' });
+      const client = new Vexis({ apiKey: 'vr_live_testkey', baseUrl: 'https://api.example.com' });
       await client.issue({
         agentName: 'my-agent',
         agentType: 'scheduler',
@@ -112,7 +112,7 @@ describe('Veris SDK', () => {
       expect(body.metadata).toEqual({ env: 'prod' });
     });
 
-    it('throws VerisApiError on 401 response', async () => {
+    it('throws VexisApiError on 401 response', async () => {
       mockFetch({
         status: 401,
         json: {
@@ -121,7 +121,7 @@ describe('Veris SDK', () => {
         },
       });
 
-      const client = new Veris({ apiKey: 'vr_live_badkey' });
+      const client = new Vexis({ apiKey: 'vr_live_badkey' });
 
       try {
         await client.issue({
@@ -131,15 +131,15 @@ describe('Veris SDK', () => {
         });
         expect.fail('Should have thrown');
       } catch (err) {
-        expect(err).toBeInstanceOf(VerisApiError);
-        const apiErr = err as VerisApiError;
+        expect(err).toBeInstanceOf(VexisApiError);
+        const apiErr = err as VexisApiError;
         expect(apiErr.code).toBe('INVALID_API_KEY');
-        expect(apiErr.message).toBe('Invalid API key Verify your API key in the Veris dashboard.');
+        expect(apiErr.message).toBe('Invalid API key Verify your API key in the Vexis dashboard.');
         expect(apiErr.httpStatus).toBe(401);
       }
     });
 
-    it('throws VerisApiError on 400 validation error', async () => {
+    it('throws VexisApiError on 400 validation error', async () => {
       mockFetch({
         status: 400,
         json: {
@@ -152,7 +152,7 @@ describe('Veris SDK', () => {
         },
       });
 
-      const client = new Veris({ apiKey: 'vr_live_key' });
+      const client = new Vexis({ apiKey: 'vr_live_key' });
 
       try {
         await client.issue({
@@ -162,18 +162,18 @@ describe('Veris SDK', () => {
         });
         expect.fail('Should have thrown');
       } catch (err) {
-        expect(err).toBeInstanceOf(VerisApiError);
-        const apiErr = err as VerisApiError;
+        expect(err).toBeInstanceOf(VexisApiError);
+        const apiErr = err as VexisApiError;
         expect(apiErr.code).toBe('INVALID_INPUT');
         expect(apiErr.httpStatus).toBe(400);
         expect(apiErr.details).toBeDefined();
       }
     });
 
-    it('throws VerisApiError with NETWORK_ERROR on fetch failure', async () => {
+    it('throws VexisApiError with NETWORK_ERROR on fetch failure', async () => {
       mockFetchReject(new TypeError('fetch failed'));
 
-      const client = new Veris({ apiKey: 'vr_live_key', baseUrl: 'https://down.example.com' });
+      const client = new Vexis({ apiKey: 'vr_live_key', baseUrl: 'https://down.example.com' });
 
       try {
         await client.issue({
@@ -183,8 +183,8 @@ describe('Veris SDK', () => {
         });
         expect.fail('Should have thrown');
       } catch (err) {
-        expect(err).toBeInstanceOf(VerisApiError);
-        const apiErr = err as VerisApiError;
+        expect(err).toBeInstanceOf(VexisApiError);
+        const apiErr = err as VexisApiError;
         expect(apiErr.code).toBe('NETWORK_ERROR');
         expect(apiErr.httpStatus).toBe(0);
       }
@@ -214,7 +214,7 @@ describe('Veris SDK', () => {
         },
       });
 
-      const client = new Veris({ apiKey: 'vr_live_testkey' });
+      const client = new Vexis({ apiKey: 'vr_live_testkey' });
       const result = await client.verify({ token: 'some-jwt-token' });
 
       expect(result.valid).toBe(true);
@@ -246,7 +246,7 @@ describe('Veris SDK', () => {
         },
       });
 
-      const client = new Veris({ apiKey: 'vr_live_testkey' });
+      const client = new Vexis({ apiKey: 'vr_live_testkey' });
       const result = await client.verify({ token: 'expired-jwt' });
 
       expect(result.valid).toBe(false);
@@ -272,7 +272,7 @@ describe('Veris SDK', () => {
         },
       });
 
-      const client = new Veris({ apiKey: 'vr_live_testkey' });
+      const client = new Vexis({ apiKey: 'vr_live_testkey' });
       const result = await client.verify({ token: 'revoked-jwt' });
 
       expect(result.valid).toBe(false);
@@ -296,7 +296,7 @@ describe('Veris SDK', () => {
         },
       });
 
-      const client = new Veris({ apiKey: 'vr_live_test' });
+      const client = new Vexis({ apiKey: 'vr_live_test' });
       await client.verify({
         token: 'some-jwt',
         requiredCapabilities: ['docs:read', 'docs:write'],
@@ -326,7 +326,7 @@ describe('Veris SDK', () => {
         },
       });
 
-      const client = new Veris({ apiKey: 'vr_live_testkey', baseUrl: 'https://api.example.com' });
+      const client = new Vexis({ apiKey: 'vr_live_testkey', baseUrl: 'https://api.example.com' });
       const result = await client.attest({
         passportId: 'test-passport-id',
         action: 'docs:read',
@@ -360,7 +360,7 @@ describe('Veris SDK', () => {
         },
       });
 
-      const client = new Veris({ apiKey: 'vr_live_testkey' });
+      const client = new Vexis({ apiKey: 'vr_live_testkey' });
       await client.attest({
         passportId: 'passport-123',
         action: 'appointment.reschedule',
@@ -400,7 +400,7 @@ describe('Veris SDK', () => {
         },
       });
 
-      const client = new Veris({ apiKey: 'vr_live_testkey' });
+      const client = new Vexis({ apiKey: 'vr_live_testkey' });
       const result = await client.attest({
         passportId: 'passport-123',
         action: 'billing:charge',
@@ -413,7 +413,7 @@ describe('Veris SDK', () => {
       expect(result.trustScoreImpact).toBe(-2.3);
     });
 
-    it('throws VerisApiError on 404 (passport not found)', async () => {
+    it('throws VexisApiError on 404 (passport not found)', async () => {
       mockFetch({
         status: 404,
         json: {
@@ -422,7 +422,7 @@ describe('Veris SDK', () => {
         },
       });
 
-      const client = new Veris({ apiKey: 'vr_live_testkey' });
+      const client = new Vexis({ apiKey: 'vr_live_testkey' });
       await expect(
         client.attest({
           passportId: 'nonexistent',
@@ -430,7 +430,7 @@ describe('Veris SDK', () => {
           targetSystem: 'api',
           outcome: 'success',
         })
-      ).rejects.toThrow(VerisApiError);
+      ).rejects.toThrow(VexisApiError);
     });
   });
 
@@ -450,7 +450,7 @@ describe('Veris SDK', () => {
         },
       });
 
-      const client = new Veris({ apiKey: 'vr_live_test' });
+      const client = new Vexis({ apiKey: 'vr_live_test' });
       await client.verify({ token: 'x' });
 
       const fetchCall = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
@@ -472,7 +472,7 @@ describe('Veris SDK', () => {
         },
       });
 
-      const client = new Veris({ apiKey: 'vr_live_test', baseUrl: 'https://api.example.com/' });
+      const client = new Vexis({ apiKey: 'vr_live_test', baseUrl: 'https://api.example.com/' });
       await client.verify({ token: 'x' });
 
       const fetchCall = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
@@ -498,7 +498,7 @@ describe('Veris SDK', () => {
         },
       });
 
-      const client = new Veris({ apiKey: 'vr_live_test', baseUrl: 'https://custom.api.io' });
+      const client = new Vexis({ apiKey: 'vr_live_test', baseUrl: 'https://custom.api.io' });
       await client.issue({
         agentName: 'a',
         agentType: 't',
@@ -517,7 +517,7 @@ describe('Veris SDK', () => {
         json: { success: false },
       });
 
-      const client = new Veris({ apiKey: 'vr_live_key' });
+      const client = new Vexis({ apiKey: 'vr_live_key' });
 
       try {
         await client.issue({
@@ -527,8 +527,8 @@ describe('Veris SDK', () => {
         });
         expect.fail('Should have thrown');
       } catch (err) {
-        expect(err).toBeInstanceOf(VerisApiError);
-        const apiErr = err as VerisApiError;
+        expect(err).toBeInstanceOf(VexisApiError);
+        const apiErr = err as VexisApiError;
         expect(apiErr.code).toBe('UNKNOWN_ERROR');
         expect(apiErr.httpStatus).toBe(500);
       }

@@ -1,14 +1,17 @@
-# veris-sdk
+# vexis-sdk
 
-TypeScript SDK for [Veris](https://github.com/kasenteoh/veris-sdk) — cryptographic identity and trust infrastructure for AI agents.
+[![npm version](https://img.shields.io/npm/v/vexis-sdk)](https://www.npmjs.com/package/vexis-sdk)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-> **Note:** This SDK is in early development (v0.0.1). APIs may change before v1.0.
+TypeScript SDK for [Vexis](https://vexis.dev) — cryptographic identity and trust infrastructure for AI agents.
 
-## What is Veris?
+## What is Vexis?
 
-Veris provides cryptographic passports for AI agents. Agents get signed credentials (passports), receiving systems verify them, and every interaction feeds a trust graph that scores agent reputation over time.
+Vexis provides cryptographic passports for AI agents. Agents get signed credentials (short-lived JWTs), receiving systems verify them without needing a Vexis account, and every interaction feeds a trust graph that scores agent reputation over time (0-100).
 
-The SDK gives you 6 functions: `issue`, `verify`, `attest`, `revoke`, `lookup`, and `trust`.
+The trust graph uses anomaly detection to flag suspicious behavior in real time and builds persistent cross-organizational reputation that follows agents across systems.
+
+The SDK gives you 6 core functions: `issue`, `verify`, `attest`, `revoke`, `lookup`, and `trust`.
 
 ## Prerequisites
 
@@ -18,21 +21,21 @@ The SDK gives you 6 functions: `issue`, `verify`, `attest`, `revoke`, `lookup`, 
 ## Installation
 
 ```bash
-npm install veris-sdk
+npm install vexis-sdk
 ```
 
 ## Quick Start
 
 ```typescript
-import { Veris } from 'veris-sdk';
+import { Vexis } from 'vexis-sdk';
 
-const veris = new Veris({
-  apiKey: 'vr_live_...',       // from the Veris dashboard
-  baseUrl: 'https://your-api.workers.dev', // your Veris API deployment
+const vexis = new Vexis({
+  apiKey: 'vr_live_...',       // from the Vexis dashboard
+  baseUrl: 'https://your-api-url', // your Vexis API deployment
 });
 
-// Issue a passport for an AI agent
-const passport = await veris.issue({
+// 1. Issue a passport for an AI agent
+const passport = await vexis.issue({
   agentName: 'data-fetcher',
   agentType: 'retrieval',
   capabilities: [
@@ -40,11 +43,27 @@ const passport = await veris.issue({
   ],
 });
 
-// Verify the passport (no auth required)
-const result = await veris.verify({ token: passport.token });
+// 2. Verify the passport (no auth required — call this on the receiving side)
+const result = await vexis.verify({ token: passport.token });
 if (result.valid) {
   console.log(`Trust score: ${result.trustScore}`);
 }
+
+// 3. Record the outcome of an interaction
+await vexis.attest({
+  passportId: passport.id,
+  action: 'documents:read',
+  targetSystem: 'internal-docs',
+  outcome: 'success',
+});
+
+// 4. Query trust over time
+const trust = await vexis.trust({
+  orgId: passport.orgId,
+  agentName: 'data-fetcher',
+  agentType: 'retrieval',
+});
+console.log(`Overall trust: ${trust.trustScore}`);
 ```
 
 ## Functions
@@ -52,7 +71,7 @@ if (result.valid) {
 ### issue() — Mint a new passport
 
 ```typescript
-const passport = await veris.issue({
+const passport = await vexis.issue({
   agentName: 'data-fetcher',
   agentType: 'retrieval',
   capabilities: [
@@ -71,7 +90,7 @@ const passport = await veris.issue({
 Does not require authentication — any system can verify a passport.
 
 ```typescript
-const result = await veris.verify({
+const result = await vexis.verify({
   token: passport.token,
   requiredCapabilities: ['documents:read'], // optional
   boundTo: 'service-x',                     // optional
@@ -90,7 +109,7 @@ if (result.valid) {
 ### attest() — Record an interaction outcome
 
 ```typescript
-const attestation = await veris.attest({
+const attestation = await vexis.attest({
   passportId: passport.id,
   action: 'documents:read',
   targetSystem: 'internal-docs',
@@ -103,16 +122,16 @@ const attestation = await veris.attest({
 ### revoke() — Revoke a passport
 
 ```typescript
-await veris.revoke(passport.id, 'compromised');
+await vexis.revoke(passport.id, 'compromised');
 
 // Or bulk revoke by agent type
-await veris.bulkRevoke('retrieval', 'key rotation');
+await vexis.bulkRevoke('retrieval', 'key rotation');
 ```
 
 ### lookup() — Get passport details with history
 
 ```typescript
-const details = await veris.lookup(passport.id, {
+const details = await vexis.lookup(passport.id, {
   limit: 10,   // attestation pagination
   offset: 0,
   since: 1711468800, // unix timestamp
@@ -124,7 +143,7 @@ const details = await veris.lookup(passport.id, {
 
 ```typescript
 // Agent trust
-const agent = await veris.trust({
+const agent = await vexis.trust({
   orgId: 'org_...',
   agentName: 'data-fetcher',
   agentType: 'retrieval',
@@ -132,10 +151,10 @@ const agent = await veris.trust({
 // agent.trustScore, agent.trustFactors, agent.stats
 
 // Org trust
-const org = await veris.trust({ orgId: 'org_...' });
+const org = await vexis.trust({ orgId: 'org_...' });
 
 // Cross-org relationship trust
-const rel = await veris.trust({
+const rel = await vexis.trust({
   orgId: 'org_...',
   targetOrgId: 'org_other',
 });
@@ -144,12 +163,12 @@ const rel = await veris.trust({
 ## Error Handling
 
 ```typescript
-import { Veris, VerisApiError } from 'veris-sdk';
+import { Vexis, VexisApiError } from 'vexis-sdk';
 
 try {
-  await veris.issue({ ... });
+  await vexis.issue({ ... });
 } catch (err) {
-  if (err instanceof VerisApiError) {
+  if (err instanceof VexisApiError) {
     console.log(err.code);       // 'INVALID_INPUT', 'RATE_LIMITED', 'INVALID_API_KEY', etc.
     console.log(err.message);    // human-readable message with hints
     console.log(err.httpStatus); // HTTP status code
@@ -162,12 +181,22 @@ try {
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `apiKey` | `string` | required | Your API key from the Veris dashboard |
-| `baseUrl` | `string` | `http://localhost:8787` | API base URL. Set this to your deployed Veris API URL in production. |
+| `apiKey` | `string` | required | Your API key from the Vexis dashboard |
+| `baseUrl` | `string` | `http://localhost:8787` | API base URL. Set to your deployed Vexis API URL in production. |
+
+## Related Packages
+
+| Package | Language | Install |
+|---------|----------|---------|
+| [`vexis-sdk`](https://www.npmjs.com/package/vexis-sdk) | TypeScript | `npm install vexis-sdk` |
+| [`vexis-cli`](https://www.npmjs.com/package/vexis-cli) | CLI | `npm install -g vexis-cli` |
+| [`vexis-mcp`](https://www.npmjs.com/package/vexis-mcp) | MCP Server | `npx vexis-mcp` (Claude, Cursor, Windsurf) |
+| [`vexis-sdk`](https://pypi.org/project/vexis-sdk/) | Python | `pip install vexis-sdk` |
+| `vexis-sdk-go` | Go | `go get github.com/kasenteoh/vexis-sdk-go` |
 
 ## Issues
 
-Found a bug? [Open an issue](https://github.com/kasenteoh/veris-sdk/issues).
+Found a bug? [Open an issue](https://github.com/kasenteoh/vexis-sdk/issues).
 
 ## License
 

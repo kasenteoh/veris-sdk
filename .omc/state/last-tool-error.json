@@ -1,0 +1,7 @@
+{
+  "tool_name": "Bash",
+  "tool_input_preview": "{\"command\":\"git rebase origin/main 2>&1\",\"description\":\"Rebase local commit onto remote\"}",
+  "error": "Exit code 1\nRebasing (1/1)\rAuto-merging .gitignore\nCONFLICT (add/add): Merge conflict in .gitignore\nAuto-merging package-lock.json\nCONFLICT (add/add): Merge conflict in package-lock.json\nAuto-merging package.json\nCONFLICT (add/add): Merge conflict in package.json\nAuto-merging tsconfig.json\nCONFLICT (add/add): Merge conflict in tsconfig.json\nerror: could not apply d281846... chore: initial SDK sync from monorepo\nhint: Resolve all conflicts manually, mark them as resolved with\nhint: \"git add/rm <c...",
+  "timestamp": "2026-03-31T19:29:00.097Z",
+  "retry_count": 2
+}
