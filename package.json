@@ -1,6 +1,6 @@
 {
   "name": "vexis-sdk",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Vexis SDK — Cryptographic identity for AI agents",
   "type": "module",
   "main": "./dist/index.js",
