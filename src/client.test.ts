@@ -510,6 +510,95 @@ describe('Vexis SDK', () => {
     });
   });
 
+  describe('registerPublicKey()', () => {
+    it('sends correct POST request', async () => {
+      mockFetch({
+        status: 201,
+        json: {
+          success: true,
+          data: {
+            id: 'apk_test123',
+            orgId: 'org_123',
+            agentNodeId: 'tn_agent1',
+            publicKey: 'AAAA',
+            algorithmId: 'ed25519',
+            label: null,
+            revokedAt: null,
+            createdAt: 1700000000,
+          },
+        },
+      });
+
+      const client = new Vexis({ apiKey: 'vr_live_testkey', baseUrl: 'https://api.example.com' });
+      const result = await client.registerPublicKey('tn_agent1', 'AAAA', { label: 'my-key' });
+
+      expect(result.id).toBe('apk_test123');
+      expect(result.algorithmId).toBe('ed25519');
+
+      const fetchCall = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+      expect(fetchCall[0]).toBe('https://api.example.com/v1/agents/tn_agent1/public-keys');
+      expect(fetchCall[1].method).toBe('POST');
+      expect(fetchCall[1].headers['Authorization']).toBe('Bearer vr_live_testkey');
+
+      const body = JSON.parse(fetchCall[1].body);
+      expect(body.publicKey).toBe('AAAA');
+      expect(body.label).toBe('my-key');
+    });
+  });
+
+  describe('listPublicKeys()', () => {
+    it('sends correct GET request and returns keys array', async () => {
+      mockFetch({
+        status: 200,
+        json: {
+          success: true,
+          data: {
+            keys: [{
+              id: 'apk_test123',
+              orgId: 'org_123',
+              agentNodeId: 'tn_agent1',
+              publicKey: 'AAAA',
+              algorithmId: 'ed25519',
+              label: null,
+              revokedAt: null,
+              createdAt: 1700000000,
+            }],
+          },
+        },
+      });
+
+      const client = new Vexis({ apiKey: 'vr_live_testkey', baseUrl: 'https://api.example.com' });
+      const result = await client.listPublicKeys('tn_agent1');
+
+      expect(result).toHaveLength(1);
+      expect(result[0].id).toBe('apk_test123');
+
+      const fetchCall = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+      expect(fetchCall[0]).toBe('https://api.example.com/v1/agents/tn_agent1/public-keys');
+      expect(fetchCall[1].method).toBe('GET');
+    });
+  });
+
+  describe('revokePublicKey()', () => {
+    it('sends correct DELETE request', async () => {
+      mockFetch({
+        status: 200,
+        json: {
+          success: true,
+          data: { message: 'Agent public key revoked' },
+        },
+      });
+
+      const client = new Vexis({ apiKey: 'vr_live_testkey', baseUrl: 'https://api.example.com' });
+      await client.revokePublicKey('tn_agent1', 'apk_test123');
+
+      const fetchCall = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+      expect(fetchCall[0]).toBe('https://api.example.com/v1/agents/tn_agent1/public-keys/apk_test123');
+      expect(fetchCall[1].method).toBe('DELETE');
+      expect(fetchCall[1].headers['Authorization']).toBe('Bearer vr_live_testkey');
+    });
+  });
+
   describe('error handling edge cases', () => {
     it('handles unknown error format gracefully', async () => {
       mockFetch({
