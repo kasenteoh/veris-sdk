@@ -14,7 +14,9 @@ import type {
   OrgTrustOutput,
   OrgTrustLimitedOutput,
   RelationshipTrustOutput,
+  AgentPublicKeyOutput,
 } from './types.js';
+import { hmacSha256 } from './crypto.js';
 import type { VexisConfig } from './types.js';
 import { VexisApiError } from './errors.js';
 
@@ -33,6 +35,7 @@ function errorHint(code: string): string {
 export class Vexis {
   private readonly apiKey: string;
   private readonly baseUrl: string;
+  private readonly signingSecret?: string;
 
   constructor(config: VexisConfig) {
     if (!config.apiKey) {
@@ -40,6 +43,7 @@ export class Vexis {
     }
     this.apiKey = config.apiKey;
     this.baseUrl = (config.baseUrl ?? DEFAULT_BASE_URL).replace(/\/$/, '');
+    this.signingSecret = config.signingSecret;
   }
 
   /**
@@ -118,6 +122,36 @@ export class Vexis {
     return this._request('POST', '/v1/credentials/verify', { credential }, false);
   }
 
+  /**
+   * Register an agent's public key for client-side signing (BYOK).
+   */
+  async registerPublicKey(
+    agentNodeId: string,
+    publicKey: string,
+    options?: { algorithmId?: string; label?: string }
+  ): Promise<AgentPublicKeyOutput> {
+    return this._request<AgentPublicKeyOutput>('POST', `/v1/agents/${encodeURIComponent(agentNodeId)}/public-keys`, {
+      publicKey,
+      ...(options?.algorithmId && { algorithmId: options.algorithmId }),
+      ...(options?.label && { label: options.label }),
+    });
+  }
+
+  /**
+   * List active public keys for an agent.
+   */
+  async listPublicKeys(agentNodeId: string): Promise<AgentPublicKeyOutput[]> {
+    const response = await this._request<{ keys: AgentPublicKeyOutput[] }>('GET', `/v1/agents/${encodeURIComponent(agentNodeId)}/public-keys`);
+    return response.keys;
+  }
+
+  /**
+   * Revoke an agent's public key.
+   */
+  async revokePublicKey(agentNodeId: string, keyId: string): Promise<void> {
+    await this._request<{ message: string }>('DELETE', `/v1/agents/${encodeURIComponent(agentNodeId)}/public-keys/${encodeURIComponent(keyId)}`);
+  }
+
   async trust(input: TrustInput): Promise<AgentTrustOutput | OrgTrustOutput | OrgTrustLimitedOutput | RelationshipTrustOutput> {
     const params = new URLSearchParams();
     if (input.orgId) params.set('org_id', input.orgId);
@@ -149,12 +183,24 @@ export class Vexis {
       headers['Authorization'] = `Bearer ${this.apiKey}`;
     }
 
+    const bodyStr = body && method !== 'GET' ? JSON.stringify(body) : '';
+
+    if (auth && this.signingSecret) {
+      const timestamp = Math.floor(Date.now() / 1000).toString();
+      // Strip query string from path for consistent signing
+      const pathOnly = path.split('?')[0];
+      const payload = `${bodyStr}.${timestamp}.${pathOnly}`;
+      const signature = hmacSha256(payload, this.signingSecret);
+      headers['X-Vexis-Signature'] = signature;
+      headers['X-Vexis-Timestamp'] = timestamp;
+    }
+
     let response: Response;
     try {
       response = await fetch(url, {
         method,
         headers,
-        body: body && method !== 'GET' ? JSON.stringify(body) : undefined,
+        body: bodyStr || undefined,
       });
     } catch {
       throw new VexisApiError(

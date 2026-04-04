@@ -48,6 +48,44 @@ export interface UpdateMemberRoleInput {
   role: OrgRole;
 }
 
+// === Auth / User Profiles ===
+
+export interface UserProfile {
+  id: string;
+  supabaseUserId: string;
+  username: string;
+  email: string;
+  createdAt: number; // unix seconds
+  updatedAt: number; // unix seconds
+}
+
+export interface SignupInput {
+  username: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+}
+
+export interface SigninInput {
+  identifier: string; // email or username
+  password: string;
+}
+
+export interface AuthTokens {
+  accessToken: string;
+  refreshToken: string;
+  expiresAt: number; // unix seconds
+}
+
+export interface AuthResponse {
+  tokens: AuthTokens;
+  user: {
+    id: string;
+    email: string;
+    username: string;
+  };
+}
+
 // === Capabilities ===
 
 export interface Capability {
@@ -96,6 +134,8 @@ export interface IssueInput {
   boundTo?: string;      // audience binding
   metadata?: Record<string, string>;
   parentPassportId?: string;
+  agentSignature?: string;
+  agentPublicKeyId?: string;
 }
 
 export interface IssueOutput {
@@ -135,6 +175,7 @@ export interface VerifyOutput {
   warnings: string[];
   timestamp: number;        // unix seconds
   delegationChain?: Array<{ passportId: string; agentName: string; capabilities: string[] }>;
+  agentSignatureValid?: boolean;
 }
 
 export interface VerifyFailureOutput {
@@ -343,6 +384,7 @@ export interface CreateOrgOutput {
 
 export interface CreateKeyInput {
   name?: string;
+  scope?: 'read' | 'full';
 }
 
 export interface CreateKeyOutput {
@@ -350,6 +392,8 @@ export interface CreateKeyOutput {
   key: string;
   keyPrefix: string;
   name: string;
+  scope: string;
+  signingSecret: string;
   createdAt: number;
 }
 
@@ -358,6 +402,7 @@ export interface ListKeyItem {
   keyPrefix: string;
   name: string;
   mode: string;
+  scope: string;
   lastUsedAt: number | null;
   totalRequests: number;
   createdAt: number;
@@ -377,10 +422,24 @@ export interface RevokeKeyOutput {
 
 
 
+// === Agent Public Keys (BYOK) ===
+
+export interface AgentPublicKeyOutput {
+  id: string;
+  orgId: string;
+  agentNodeId: string;
+  publicKey: string;
+  algorithmId: string;
+  label: string | null;
+  revokedAt: number | null;
+  createdAt: number;
+}
+
 
 // === SDK Config ===
 
 export interface VexisConfig {
   apiKey: string;
   baseUrl?: string;
+  signingSecret?: string;
 }
